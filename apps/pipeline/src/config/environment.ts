@@ -9,6 +9,7 @@ export const repositoryRoot = fileURLToPath(
 
 export interface PipelineConfig {
   mistralApiKey: string;
+  mistralLlmModel: string;
 }
 
 export function readConfig(environment: NodeJS.ProcessEnv): PipelineConfig {
@@ -20,7 +21,11 @@ export function readConfig(environment: NodeJS.ProcessEnv): PipelineConfig {
       false,
     );
   }
-  return { mistralApiKey };
+  return {
+    mistralApiKey,
+    mistralLlmModel:
+      environment.MISTRAL_LLM_MODEL?.trim() || 'mistral-small-latest',
+  };
 }
 
 export function loadConfig(): PipelineConfig {

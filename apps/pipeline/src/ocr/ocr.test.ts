@@ -112,6 +112,7 @@ describe('OCR stage without network calls', () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     expect(readConfig({ MISTRAL_API_KEY: ' unit-test-placeholder ' })).toEqual({
       mistralApiKey: 'unit-test-placeholder',
+      mistralLlmModel: 'mistral-small-latest',
     });
     expect(log).not.toHaveBeenCalled();
   });
