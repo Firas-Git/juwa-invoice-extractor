@@ -9,6 +9,8 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
-    "@juwa/shared": "0.0.0"
+    "@juwa/shared": "0.0.0",
+    "@mistralai/mistralai": "^2.7.0",
+    "dotenv": "^18.0.4"
   }
 }
