@@ -1,0 +1,37 @@
+{
+  "name": "juwa-invoice-extractor",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "scripts": {
+    "build": "npm run build -w @juwa/shared && npm run build -w @juwa/pipeline && npm run build -w @juwa/web",
+    "typecheck": "npm run build -w @juwa/shared && npm run typecheck --workspaces",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "dev": "npm run build -w @juwa/shared && npm run dev -w @juwa/web",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.15.0",
+    "eslint": "^10.11.0",
+    "eslint-config-prettier": "^10.1.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^16.0.0",
+    "prettier": "^3.5.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.46.0",
+    "vitest": "^4.1.11"
+  },
+  "overrides": {
+    "vite": "6.4.3"
+  }
+}
