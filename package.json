@@ -11,6 +11,7 @@
     "node": ">=22.16.0"
   },
   "scripts": {
+    "web": "npm run dev",
     "pipeline": "npm run build -w @juwa/shared && npm run build -w @juwa/pipeline && node apps/pipeline/dist/batch/main.js",
     "ocr": "npm run build -w @juwa/pipeline && node apps/pipeline/dist/ocr/main.js",
     "build": "npm run build -w @juwa/shared && npm run build -w @juwa/pipeline && npm run build -w @juwa/web",

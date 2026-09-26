@@ -1,0 +1,387 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f5f6f8;
+  color: #202b37;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+button,
+input {
+  font: inherit;
+}
+button,
+summary,
+.file-button {
+  cursor: pointer;
+}
+button:focus-visible,
+summary:focus-visible,
+.table-scroll:focus-visible,
+.file-button:focus-within {
+  outline: 3px solid #285fba;
+  outline-offset: 4px;
+}
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+h1 {
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
+  letter-spacing: -0.035em;
+  margin-bottom: 12px;
+}
+h2 {
+  font-size: 1.15rem;
+}
+h3 {
+  font-size: 1rem;
+}
+small {
+  font-size: 0.8rem;
+}
+.dashboard {
+  max-width: 1180px;
+  margin: auto;
+  padding: 44px 28px;
+}
+.brand {
+  display: block;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  margin-bottom: 26px;
+}
+.brand span {
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #536170;
+}
+header p {
+  max-width: 730px;
+  color: #536170;
+}
+.upload {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  background: white;
+  border: 1px dashed #a1adba;
+  border-radius: 10px;
+  padding: 24px;
+  margin: 28px 0;
+}
+.upload h2 {
+  margin-bottom: 5px;
+}
+.upload p {
+  margin-bottom: 8px;
+}
+.upload small {
+  color: #536170;
+}
+.file-button {
+  position: relative;
+  display: inline-block;
+  border-radius: 6px;
+  background: #253d55;
+  color: white;
+  padding: 11px 18px;
+  font-weight: 600;
+}
+.file-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.error {
+  color: #9f2222;
+  width: 100%;
+  font-weight: 600;
+}
+.loaded {
+  font-size: 0.85rem;
+  color: #536170;
+  overflow-wrap: anywhere;
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin: 22px 0 34px;
+}
+.metric {
+  background: white;
+  border: 1px solid #dce1e6;
+  border-top: 3px solid #718096;
+  border-radius: 8px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+}
+.metric strong {
+  font-size: 2rem;
+}
+.metric.success {
+  border-top-color: #36845e;
+}
+.metric.needs_review {
+  border-top-color: #bb7a19;
+}
+.metric.failed {
+  border-top-color: #be4747;
+}
+.list-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+}
+.list-heading span {
+  font-size: 0.85rem;
+  color: #536170;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 20px;
+}
+.filters button {
+  border: 1px solid #ced5dc;
+  background: white;
+  padding: 8px 14px;
+  border-radius: 6px;
+  color: #344252;
+}
+.filters button[aria-pressed='true'] {
+  background: #253d55;
+  color: white;
+  border-color: #253d55;
+}
+.filters span {
+  margin-left: 8px;
+  font-weight: 700;
+}
+.invoice-list {
+  display: grid;
+  gap: 14px;
+}
+.invoice-card {
+  border: 1px solid #dce1e6;
+  background: white;
+  border-radius: 9px;
+  box-shadow: 0 2px 4px #172b4010;
+  overflow: hidden;
+}
+.invoice-card summary {
+  padding: 22px;
+  list-style: none;
+}
+.invoice-card summary::-webkit-details-marker {
+  display: none;
+}
+.card-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+}
+.card-summary h3 {
+  margin-bottom: 6px;
+  font-size: 1.1rem;
+}
+.card-summary p {
+  margin-bottom: 6px;
+  color: #536170;
+}
+.source {
+  overflow-wrap: anywhere;
+  color: #536170;
+}
+.card-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  min-width: 170px;
+}
+.card-status > strong {
+  font-size: 1.12rem;
+}
+.badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 5px;
+  padding: 3px 9px;
+}
+.badge.success {
+  background: #e7f3ec;
+  color: #246242;
+}
+.badge.needs_review,
+.uncertain {
+  background: #fff2d6;
+  color: #805009;
+}
+.badge.failed {
+  background: #fdeaea;
+  color: #9e2929;
+}
+.warning-count {
+  font-size: 0.8rem;
+  color: #805009;
+}
+.expand-label {
+  display: block;
+  font-size: 0.8rem;
+  color: #365d80;
+  margin-top: 16px;
+}
+.invoice-details {
+  padding: 24px;
+  border-top: 1px solid #e0e5ea;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  margin: 20px 0 30px;
+}
+.fields dt {
+  font-size: 0.8rem;
+  color: #536170;
+  margin-bottom: 6px;
+}
+.fields dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.evidence {
+  display: block;
+  font-weight: 400;
+  color: #536170;
+  font-size: 0.75rem;
+  margin-top: 5px;
+  max-width: 34ch;
+  overflow-wrap: anywhere;
+}
+.uncertain {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.warnings {
+  background: #fff8e9;
+  border: 1px solid #e7ca8b;
+  border-left: 4px solid #b77917;
+  padding: 18px;
+  border-radius: 6px;
+  margin-bottom: 26px;
+}
+.warnings h3 {
+  color: #805009;
+}
+.warnings ul {
+  padding-left: 20px;
+  margin-bottom: 0;
+}
+.warnings li + li {
+  margin-top: 15px;
+}
+.warnings p {
+  margin: 4px 0;
+}
+.comparison {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  min-width: 560px;
+}
+th {
+  text-align: left;
+  background: #f5f6f8;
+  font-size: 0.8rem;
+  color: #536170;
+}
+th,
+td {
+  padding: 12px;
+  border-bottom: 1px solid #e0e5ea;
+  vertical-align: top;
+}
+.failed-card {
+  padding: 22px;
+}
+.failure {
+  background: #fff0f0;
+  color: #9e2929;
+  padding: 14px;
+  margin: 18px 0 0;
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+}
+.empty {
+  text-align: center;
+  padding: 40px;
+  background: white;
+  border: 1px solid #dce1e6;
+  border-radius: 8px;
+  color: #536170;
+}
+footer {
+  font-size: 0.8rem;
+  color: #536170;
+  margin-top: 36px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+@media (max-width: 700px) {
+  .dashboard {
+    padding: 24px 16px;
+  }
+  .summary {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .fields {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .card-summary {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card-status {
+    align-items: flex-start;
+  }
+  .upload {
+    padding: 18px;
+  }
+  .invoice-card summary,
+  .invoice-details {
+    padding: 18px;
+  }
+}
