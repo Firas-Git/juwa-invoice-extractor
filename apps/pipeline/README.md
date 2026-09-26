@@ -1,5 +1,38 @@
 # Pipeline OCR
 
+## Folder pipeline
+
+From the repository root, run `npm run pipeline -- factures` to process the
+folder into `results/invoices.json` (ignored by Git). This is a live API command;
+unit tests inject fake services and never call Mistral.
+
+The flow is PDF → OCR markdown → structured extraction → shared Zod validation
+→ missing/unreadable-field warnings → deterministic accounting checks → result.
+Import `processInvoiceFolder` from `src/batch/index.ts` (compiled as
+`dist/batch/index.js`) to supply a custom output path and optional dependencies.
+
+Regular PDF files are discovered case-insensitively in the selected folder only,
+sorted by filename using JavaScript's deterministic code-unit order, and processed
+sequentially. One failed invoice does not stop the batch. The complete result
+array is validated before formatted UTF-8 JSON is written; a prior JSON output is
+replaced. Empty folders produce an empty array. Output directories are created.
+
+- `success`: valid extracted data with no warnings.
+- `needs_review`: valid extracted data with at least one missing-field or
+  accounting warning; displayed values are preserved.
+- `failed`: null extracted data and a safe processing error retaining the source.
+
+Retryable typed OCR and extraction errors get at most three attempts per stage,
+with delays of 500 ms and 1000 ms. Non-retryable errors are attempted once; there
+is no delay after the final failure. Retrying OCR repeats that entire service,
+including upload. Retrying extraction does not repeat successful OCR. SDK-level
+retries remain disabled. Tests inject delays so they never wait.
+
+The CLI prints per-file progress, counts by status, and the output path. It exits
+zero after a completed batch even if invoices failed; invalid source directories
+or output-write failures exit nonzero. No recursive discovery, parallelism,
+checkpoint/resume, or atomic output replacement is implemented.
+
 Set `MISTRAL_API_KEY` in the ignored repository-root `.env` file, then run from
 the repository root:
 
