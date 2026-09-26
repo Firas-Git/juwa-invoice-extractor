@@ -1,6 +1,29 @@
 * {
   box-sizing: border-box;
 }
+.pdf-queue {
+  width: 100%;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+.pdf-queue li {
+  margin: 12px 0;
+}
+.pdf-queue button {
+  margin-left: 16px;
+}
+.process-button {
+  border: 0;
+  border-radius: 6px;
+  background: #253d55;
+  color: white;
+  padding: 11px 18px;
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 body {
   margin: 0;
   background: #f5f6f8;

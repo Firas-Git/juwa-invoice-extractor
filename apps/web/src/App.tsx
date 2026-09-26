@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { InvoiceProcessingResult } from '@juwa/shared';
 import { ResultsUploader } from './ResultsUploader.js';
+import { PdfUploader } from './PdfUploader.js';
 import {
   SummaryCards,
   StatusFilters,
@@ -10,6 +11,8 @@ import {
 import { InvoiceCard } from './InvoiceCard.js';
 import './styles.css';
 export function App() {
+  const [mode, setMode] = useState<'json' | 'pdf'>('json');
+  const [processing, setProcessing] = useState(false);
   const [results, setResults] = useState<InvoiceProcessingResult[] | null>(
     null,
   );
@@ -31,14 +34,45 @@ export function App() {
           avant votre validation comptable.
         </p>
       </header>
-      <ResultsUploader
-        onLoad={(data, name) => {
-          setResults(data);
-          setFilename(name);
-          setFilter('all');
-          setRevision((v) => v + 1);
-        }}
-      />
+      <nav className="filters" aria-label="Mode de chargement">
+        <button
+          disabled={processing}
+          aria-pressed={mode === 'pdf'}
+          onClick={() => setMode('pdf')}
+        >
+          Traiter des factures PDF
+        </button>
+        <button
+          disabled={processing}
+          aria-pressed={mode === 'json'}
+          onClick={() => setMode('json')}
+        >
+          Importer des résultats JSON
+        </button>
+      </nav>
+      {mode === 'pdf' ? (
+        <PdfUploader
+          onBusy={setProcessing}
+          onResults={(data) => {
+            setResults(data);
+            setFilename('Traitement PDF');
+            setFilter('all');
+            if (data.length === 0) setRevision((v) => v + 1);
+          }}
+        />
+      ) : (
+        <>
+          <p>Ouvrir un résultat déjà produit, sans appel à Mistral.</p>
+          <ResultsUploader
+            onLoad={(data, name) => {
+              setResults(data);
+              setFilename(name);
+              setFilter('all');
+              setRevision((v) => v + 1);
+            }}
+          />
+        </>
+      )}
       {results !== null && (
         <>
           <p className="loaded" role="status">

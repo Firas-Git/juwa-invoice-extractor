@@ -1,12 +1,23 @@
 # Revue des factures JUWA
 
-Depuis la racine, lancer `npm install`, puis `npm run web`. Ouvrir l’adresse
+Depuis la racine, lancer `npm install`, puis `npm run dev`. Ouvrir l’adresse
 affichée par Vite. L’interface est une page de consultation en français.
 
 Pour générer les résultats, configurer la clé Mistral dans le `.env` racine puis
 exécuter `npm run pipeline -- factures`. Cette commande appelle Mistral et écrit
-`results/invoices.json`. L’interface web, elle, n’appelle aucune API : sélectionner
-ou déposer ce fichier JSON dans la zone d’import.
+`results/invoices.json`. Le mode « Importer des résultats JSON » ouvre ce fichier
+ou un résultat synthétique conforme, sans API ni clé. `npm run web` lance aussi
+l’interface seule pour cette démonstration hors ligne.
+
+Le mode « Traiter des factures PDF » envoie les fichiers à l’API locale : 5 PDF
+maximum, 5 Mio par fichier, MIME application/pdf. La clé et un quota Mistral sont
+nécessaires côté serveur uniquement. Les fichiers sélectionnés sont retirables
+avant l’envoi ; les états sont affichés par fichier et les résultats apparaissent
+immédiatement après chaque réponse. Une facture en échec ne bloque pas la suite.
+Les fichiers temporaires locaux sont supprimés après le traitement.
+
+Le proxy Vite relie `/api` à `127.0.0.1:3001`. Le serveur refuse les origines
+arbitraires. Cette configuration est réservée à l’usage local.
 
 Les résultats sont validés avec le contrat partagé avant affichage. Un fichier
 vide (`[]`) est accepté. Une importation invalide laisse les résultats précédents

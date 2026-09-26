@@ -1,5 +1,20 @@
 # Pipeline OCR
 
+## API locale
+
+`npm run dev` à la racine lance l’API sur `127.0.0.1:3001` et React avec son proxy
+sur `127.0.0.1:5173`. Redémarrer la commande après modification du backend.
+`POST /api/invoices/process` reçoit de 1 à 5 champs multipart `files`, chacun un
+PDF non vide de 5 Mio maximum avec MIME application/pdf et signature PDF.
+La réponse `{ results: InvoiceProcessingResult[] }` contient un résultat validé
+par fichier, dans l’ordre reçu. Les noms identiques sont acceptés sans collision
+sur disque. Le dossier temporaire est nettoyé après le traitement, même en échec.
+
+Le serveur et le traitement de dossier réutilisent `batch/process-file.ts`.
+Les dépendances Mistral sont injectées dans les tests HTTP ; aucun appel réel
+n’est nécessaire. Le serveur traite une seule requête à la fois (429 sinon),
+refuse les origines étrangères et n’est pas destiné à une exposition publique.
+
 ## Folder pipeline
 
 From the repository root, run `npm run pipeline -- factures` to process the

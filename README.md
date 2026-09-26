@@ -29,7 +29,9 @@ L’OCR lit visuellement le PDF et produit du Markdown. Le modèle de conversati
 mappe ce texte vers les champs attendus. Zod valide la réponse externe ; des
 avertissements signalent les champs illisibles ou manquants. Les règles TypeScript
 contrôlent ensuite les calculs sans corriger les montants. Un résultat par PDF
-est enregistré dans le JSON, puis chargé manuellement dans l’interface.
+est enregistré dans le JSON, puis chargé manuellement dans l’interface. Le mode
+PDF de l’interface réutilise ce traitement et affiche directement les résultats
+de l’API locale, sans fichier de résultats permanent.
 
 ## Stack technique
 
@@ -53,7 +55,7 @@ Le monorepo utilise npm workspaces.
 - npm.
 - Une clé Mistral avec accès OCR et Chat, ainsi qu’un quota disponible pour les appels réels.
 
-L’interface et les tests hors ligne ne nécessitent pas de clé.
+Le mode JSON de l’interface et les tests hors ligne ne nécessitent pas de clé.
 
 ## Installation — démarrage rapide
 
@@ -116,17 +118,30 @@ Un dossier vide produit `[]`.
 ## Lancer l’interface
 
 ```sh
-npm run web
+npm run dev
 ```
 
-Ouvrir l’adresse indiquée par Vite, puis sélectionner ou déposer
-`results/invoices.json`. Les compteurs et filtres distinguent les factures
+La commande compile les packages et lance React sur `127.0.0.1:5173` et l’API
+sur `127.0.0.1:3001`. Vite relaie `/api` vers le serveur. `npm run web` conserve
+le lancement de React seul pour la démonstration JSON hors ligne.
+
+- **Traiter des factures PDF** : sélectionner ou déposer au maximum 5 PDF de
+  5 Mio chacun, retirer les fichiers indésirables, puis lancer le traitement.
+  Une clé serveur et un quota Mistral disponible sont nécessaires. La progression
+  indique « En attente », « Traitement », « Terminé » ou « Échec ». Les fichiers
+  sont envoyés un par un et les résultats apparaissent dès réception.
+- **Importer des résultats JSON** : ouvrir un résultat déjà produit, notamment
+  `results/invoices.json`. Un fichier synthétique conforme permet aussi une
+  démonstration hors ligne, sans clé ni appel Mistral.
+
+Les compteurs et filtres distinguent les factures
 validées, à vérifier et en échec. Déplier une carte pour consulter les lignes,
 avertissements et extraits de texte source. Les valeurs nulles sont signalées
 par « À vérifier ».
 
-Le fichier reste dans la mémoire du navigateur. Aucun appel Mistral n’est
-effectué par l’interface. Le statut « Validée » indique l’absence d’avertissement
+Les résultats restent dans la mémoire du navigateur. Le mode PDF appelle l’API
+locale ; les appels Mistral et la clé restent côté serveur. Le mode JSON ne fait
+aucun appel serveur. Le statut « Validée » indique l’absence d’avertissement
 automatique, pas une approbation comptable humaine.
 
 ## Vérifications qualité
@@ -179,6 +194,18 @@ Les secrets restent dans `.env`, ignoré par Git ; aucun secret n’est commité
 Les résultats générés sont également ignorés. Les messages techniques sont sûrs,
 sans clé, URL signée, contenu OCR ni trace d’exécution.
 
+`POST /api/invoices/process` accepte un multipart avec des champs `files` et
+retourne `{ "results": [...] }`, validé par le contrat partagé. Le serveur vérifie
+le MIME `application/pdf`, l’extension, la signature PDF, le nombre et la taille
+avant les appels externes. Un lot accepté retourne HTTP 200, même si des factures
+sont en échec. Les erreurs de requête utilisent 400/413/415, les origines refusées
+403, et un serveur occupé 429. Les erreurs HTTP contiennent seulement un code et
+un message sûr. Les temporaires locaux sont supprimés dans un bloc `finally`,
+y compris après échec ; cela ne supprime pas les copies téléversées chez Mistral.
+
+L’API écoute uniquement sur loopback, contrôle Host et Origin et ne propose pas
+de CORS permissif. Elle est conçue pour un usage local, sans authentification.
+
 Les reprises sont limitées à trois tentatives, avec attentes de 500 puis 1000 ms,
 sans attente après le dernier échec. Les erreurs non réessayables ne sont pas
 relancées. L’isolation par fichier protège la suite du lot.
@@ -197,6 +224,10 @@ l’absence d’injection d’instructions ou d’erreur factuelle.
 - Une reprise OCR répète actuellement le téléversement.
 - Remplacement du fichier de sortie non atomique ; aucun point de reprise.
 - Documents longs non découpés en segments.
+- Une seule requête HTTP de traitement à la fois. Les multipart sont chargés
+  en mémoire, avec un plafond de 25 Mio plus 64 Kio de métadonnées. Pas de reprise
+  automatique côté navigateur : une erreur réseau reste signalée dans la file
+  sans inventer de résultat. Un arrêt brutal peut laisser un temporaire à nettoyer.
 - Qualité factuelle à évaluer sur un jeu de factures annotées : conformité au
   schéma ne signifie pas exactitude des valeurs.
 - Compatibilité Mistral en conditions réelles à revalider dès qu’un quota
@@ -224,11 +255,11 @@ avant de choisir modèles et seuils opérationnels.
   des clients simulés.
 - **Contrôles métier déterministes** : calculs explicables, reproductibles,
   indépendants des réponses du modèle.
-- **Import JSON** : interface volontairement simple, sans serveur applicatif
-  supplémentaire ni stockage de documents côté web.
+- **Deux modes d’entrée** : import JSON hors ligne et traitement PDF via une API
+  locale minimale, partageant les composants de revue et le contrat de données.
 
-Ces choix limitent l’infrastructure, mais imposent un import manuel et ne
-fournissent pas de suivi persistant. Séparer OCR et extraction facilite le
+Ces choix limitent l’infrastructure et ne fournissent pas de suivi persistant.
+Séparer OCR et extraction facilite le
 diagnostic, au prix de deux étapes API. Le contrat partagé réduit les divergences
 de format sans garantir l’exactitude factuelle des données extraites.
 
