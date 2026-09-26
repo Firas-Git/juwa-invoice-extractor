@@ -1,6 +1,7 @@
 node_modules/
 dist/
 coverage/
+/results/
 results/ocr/
 results/invoices.json
 *.tsbuildinfo

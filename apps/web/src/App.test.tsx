@@ -140,9 +140,24 @@ describe('accountant review', () => {
   it('filters by status', async () => {
     render(<App />);
     await loaded();
+    expect(screen.getByText('3 factures affichées')).toBeTruthy();
+    expect(
+      screen.getByText('Fichier chargé : invoices.json · 3 factures'),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'En échec 1' }));
     expect(screen.getByText('PDF source : echec.pdf')).toBeTruthy();
     expect(screen.queryByText('PDF source : validee.pdf')).toBeNull();
+    expect(screen.getByText('1 facture affichée')).toBeTruthy();
+    upload(JSON.stringify([results()[0]]));
+    expect(
+      await screen.findByText('Fichier chargé : invoices.json · 1 facture'),
+    ).toBeTruthy();
+    expect(screen.getByText('1 facture affichée')).toBeTruthy();
+    upload('[]');
+    expect(
+      await screen.findByText('Fichier chargé : invoices.json · 0 factures'),
+    ).toBeTruthy();
+    expect(screen.getByText('0 factures affichées')).toBeTruthy();
   });
   it('shows null fields, warnings, comparisons and readable field labels', async () => {
     render(<App />);

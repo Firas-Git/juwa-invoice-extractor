@@ -51,7 +51,9 @@ export function App() {
               <h2>Factures fournisseurs</h2>
               <span>
                 {visible.length}{' '}
-                {visible.length === 1 ? 'facture affichée' : 'factures affichées'}
+                {visible.length === 1
+                  ? 'facture affichée'
+                  : 'factures affichées'}
               </span>
             </div>
             <StatusFilters
