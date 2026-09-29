@@ -17,6 +17,7 @@ export interface OcrDocument {
 
 // An intentionally small boundary; the adapter below uses actual SDK types.
 export interface OcrClient {
+  remove?(fileId: string): Promise<void>;
   upload(fileName: string, content: Uint8Array): Promise<string>;
   signedUrl(fileId: string): Promise<string>;
   process(documentUrl: string): Promise<unknown>;
@@ -27,6 +28,9 @@ export function createMistralClient(
   sdk = new Mistral({ apiKey, retryConfig: { strategy: 'none' } }),
 ): OcrClient {
   return {
+    async remove(fileId) {
+      await sdk.files.delete({ fileId });
+    },
     async upload(fileName, content) {
       const result = await runOcrOperation('file_upload', () =>
         sdk.files.upload({
@@ -157,14 +161,18 @@ export function createOcrService(getClient: () => OcrClient) {
       const fileName = basename(filePath);
       const id = await client.upload(fileName, content);
       if (typeof id !== 'string' || !id.trim()) return invalidResponse();
-      const url = await client.signedUrl(id);
-      if (
-        typeof url !== 'string' ||
-        !URL.canParse(url) ||
-        new URL(url).protocol !== 'https:'
-      )
-        return invalidResponse();
-      return parseOcrResponse(await client.process(url), fileName);
+      try {
+        const url = await client.signedUrl(id);
+        if (
+          typeof url !== 'string' ||
+          !URL.canParse(url) ||
+          new URL(url).protocol !== 'https:'
+        )
+          return invalidResponse();
+        return parseOcrResponse(await client.process(url), fileName);
+      } finally {
+        await client.remove?.(id);
+      }
     } catch (error: unknown) {
       throw normalizeOcrError(error);
     }

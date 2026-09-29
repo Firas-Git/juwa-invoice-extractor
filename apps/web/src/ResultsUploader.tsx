@@ -62,8 +62,11 @@ export function ResultsUploader({
       }}
     >
       <div>
-        <h2>Importer les résultats</h2>
-        <p>Déposez le fichier ici ou sélectionnez-le sur votre ordinateur.</p>
+        <h2>Importer des résultats JSON</h2>
+        <p>
+          Ouvrez un résultat déjà produit (results/invoices.json), y compris
+          hors ligne.
+        </p>
         <small id="accepted">
           Format accepté : .json · Le fichier reste dans votre navigateur.
         </small>

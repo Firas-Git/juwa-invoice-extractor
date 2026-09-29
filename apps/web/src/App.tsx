@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { InvoiceProcessingResult } from '@juwa/shared';
+import { PdfUploader } from './PdfUploader.js';
 import { ResultsUploader } from './ResultsUploader.js';
 import {
   SummaryCards,
@@ -13,6 +14,8 @@ export function App() {
   const [results, setResults] = useState<InvoiceProcessingResult[] | null>(
     null,
   );
+  const [mode, setMode] = useState<'json' | 'pdf'>('json');
+  const [busy, setBusy] = useState(false);
   const [filename, setFilename] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [revision, setRevision] = useState(0);
@@ -31,14 +34,43 @@ export function App() {
           avant votre validation comptable.
         </p>
       </header>
-      <ResultsUploader
-        onLoad={(data, name) => {
-          setResults(data);
-          setFilename(name);
-          setFilter('all');
-          setRevision((v) => v + 1);
-        }}
-      />
+      <nav aria-label="Mode d’entrée">
+        <button
+          disabled={busy}
+          aria-pressed={mode === 'pdf'}
+          onClick={() => setMode('pdf')}
+        >
+          Traiter des factures PDF
+        </button>
+        <button
+          disabled={busy}
+          aria-pressed={mode === 'json'}
+          onClick={() => setMode('json')}
+        >
+          Importer des résultats JSON
+        </button>
+      </nav>
+      <div hidden={mode !== 'pdf'}>
+        <PdfUploader
+          onBusy={setBusy}
+          onResults={(data) => {
+            setResults(data);
+            setFilename('Traitement PDF');
+            setFilter('all');
+            setRevision((v) => v + 1);
+          }}
+        />
+      </div>
+      <div hidden={mode !== 'json'}>
+        <ResultsUploader
+          onLoad={(data, name) => {
+            setResults(data);
+            setFilename(name);
+            setFilter('all');
+            setRevision((v) => v + 1);
+          }}
+        />
+      </div>
       {results !== null && (
         <>
           <p className="loaded" role="status">

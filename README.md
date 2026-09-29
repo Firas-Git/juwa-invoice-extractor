@@ -29,7 +29,7 @@ L’OCR lit visuellement le PDF et produit du Markdown. Le modèle de conversati
 mappe ce texte vers les champs attendus. Zod valide la réponse externe ; des
 avertissements signalent les champs illisibles ou manquants. Les règles TypeScript
 contrôlent ensuite les calculs sans corriger les montants. Un résultat par PDF
-est enregistré dans le JSON, puis chargé manuellement dans l’interface.
+est enregistré dans le JSON ou retourné directement à l’interface par l’API.
 
 ## Stack technique
 
@@ -113,21 +113,76 @@ avec le code 0 lorsque le lot est enregistré, même avec des factures en échec
 une erreur globale de dossier ou d’écriture entraîne un code non nul.
 Un dossier vide produit `[]`.
 
-## Lancer l’interface
+## Lancer les deux modes
 
 ```sh
-npm run web
+npm run dev
 ```
 
-Ouvrir l’adresse indiquée par Vite, puis sélectionner ou déposer
-`results/invoices.json`. Les compteurs et filtres distinguent les factures
-validées, à vérifier et en échec. Déplier une carte pour consulter les lignes,
-avertissements et extraits de texte source. Les valeurs nulles sont signalées
-par « À vérifier ».
+Cette commande compile le backend puis lance l’API locale (127.0.0.1:3001)
+et React/Vite (127.0.0.1:5173). Sous PowerShell, utiliser `npm.cmd` si
+l’exécution de scripts est désactivée. Après une modification TypeScript du
+backend, relancer la commande ; React bénéficie du rechargement Vite.
+`npm run web` reste disponible pour lancer uniquement l’interface.
+Les commandes `pipeline`, `ocr`, `build`, `typecheck`, `lint` et `test` restent disponibles.
 
-Le fichier reste dans la mémoire du navigateur. Aucun appel Mistral n’est
-effectué par l’interface. Le statut « Validée » indique l’absence d’avertissement
-automatique, pas une approbation comptable humaine.
+### Traiter des factures PDF
+
+Sélectionner ce mode, choisir ou déposer un ou plusieurs PDF, retirer si besoin
+les fichiers de la liste, puis cliquer sur **Traiter les factures**.
+Limites : **10 fichiers**, **10 Mio (10 485 760 octets) par fichier**.
+Ces limites bornent la mémoire et le coût d’un lot interactif. Extension `.pdf`,
+MIME `application/pdf` et signature `%PDF-` sont contrôlés côté serveur.
+Les navigateurs qui omettent le MIME sont normalisés avant l’envoi.
+Les états en attente, traitement, terminé et échec sont annoncés dans la liste.
+Chaque résultat apparaît immédiatement dans les cartes, compteurs et filtres existants.
+
+Ce mode exige une **clé Mistral valide et un quota OCR/Chat disponible**.
+`MISTRAL_API_KEY` reste dans `.env` côté serveur : ne jamais créer de variable
+`VITE_MISTRAL_API_KEY`. Aucun appel réel n’est effectué par les tests.
+La même fonction métier sert au traitement de dossier et à l’API : OCR,
+extraction structurée, Zod, avertissements de champs et contrôles comptables.
+Un échec de traitement produit un résultat `failed` sans bloquer les PDF suivants.
+
+### Importer des résultats JSON
+
+Ouvrir un résultat déjà produit, par exemple `results/invoices.json`.
+Ce mode conserve la validation `invoiceProcessingResultSchema` et constitue
+un **mode de démonstration hors ligne**, sans clé, quota ni backend.
+Le fichier JSON reste dans le navigateur. Les compteurs et filtres distinguent
+les factures validées, à vérifier et en échec. Déplier une carte pour consulter
+les lignes, avertissements et extraits source. « Validée » indique l’absence
+d’avertissement automatique, pas une approbation comptable humaine.
+
+### Contrat HTTP et limites du serveur local
+
+`POST /api/invoices/process` accepte `multipart/form-data` avec de 1 à 10 champs
+fichier nommés `files`. Réponse 200 : `{ "results": InvoiceProcessingResult[] }`,
+exactement un résultat validé par PDF accepté, dans l’ordre de l’envoi (même
+avec des noms identiques). L’interface envoie un PDF par requête pour afficher
+les résultats progressivement. Un lot multipart invalide est refusé en entier
+avant tout appel Mistral.
+
+Les erreurs HTTP ont la forme `{ "error": { "code": string, "message": string } }` :
+400 (multipart/nombre), 403 (origine/hôte), 404 (route), 405 (méthode),
+413 (taille), 415 (format), 429 (serveur occupé), 500 (erreur interne).
+Un HTTP 429 Mistral est repris par la politique métier existante puis devient
+un résultat `failed` si les tentatives sont épuisées. Aucune erreur externe brute,
+clé, URL signée ou trace technique n’est renvoyée.
+
+Les fichiers locaux temporaires sont supprimés après succès ou échec.
+Le fichier téléversé chez Mistral est également supprimé dans un bloc `finally`
+après l’OCR. Une indisponibilité de l’API de suppression peut empêcher ce
+nettoyage distant et produit un échec de traitement ; aucun appel réel n’a été
+effectué pour vérifier le service. Un arrêt brutal du processus peut laisser
+un temporaire local dans le dossier temporaire système.
+Le corps multipart est borné à 101 Mio, reçu en mémoire ; un seul traitement
+HTTP est autorisé à la fois. Vite relaie `/api` vers le serveur lié uniquement
+à la boucle locale. Les origines autorisées sont précisément
+`http://127.0.0.1:5173` et `http://localhost:5173` ; aucun CORS permissif.
+Ce serveur est destiné au développement local, sans authentification ni file
+persistante. Le build statique seul ne fournit pas l’API PDF. Un déploiement
+nécessiterait un proxy de même origine et une politique d’accès adaptée.
 
 ## Vérifications qualité
 
@@ -227,7 +282,7 @@ avant de choisir modèles et seuils opérationnels.
 - **Import JSON** : interface volontairement simple, sans serveur applicatif
   supplémentaire ni stockage de documents côté web.
 
-Ces choix limitent l’infrastructure, mais imposent un import manuel et ne
+Ces choix limitent l’infrastructure et ne
 fournissent pas de suivi persistant. Séparer OCR et extraction facilite le
 diagnostic, au prix de deux étapes API. Le contrat partagé réduit les divergences
 de format sans garantir l’exactitude factuelle des données extraites.

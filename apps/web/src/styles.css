@@ -385,3 +385,34 @@ footer {
     padding: 18px;
   }
 }
+nav[aria-label='Mode d’entrée'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+nav[aria-label='Mode d’entrée'] button,
+.upload button {
+  border: 1px solid #a1adba;
+  border-radius: 6px;
+  padding: 9px 14px;
+  background: white;
+  color: #253d55;
+}
+nav[aria-label='Mode d’entrée'] button[aria-pressed='true'] {
+  background: #253d55;
+  color: white;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.upload ul {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: 22px;
+  overflow-wrap: anywhere;
+}
+.upload li {
+  margin: 8px 0;
+}

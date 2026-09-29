@@ -68,6 +68,22 @@ describe('OCR stage without network calls', () => {
     expect(response.pages[0]?.index).toBe(1);
   });
 
+  it.each([false, true])(
+    'removes uploaded files after OCR (failure: %s)',
+    async (failure) => {
+      const client = fakeClient();
+      client.remove = vi.fn(async () => {});
+      if (failure)
+        client.process = vi.fn(async () => {
+          throw new Error('PRIVATE');
+        });
+      const action = createOcrService(() => client)(pdf);
+      if (failure) await expect(action).rejects.toThrow();
+      else await action;
+      expect(client.remove).toHaveBeenCalledExactlyOnceWith('uploaded-id');
+    },
+  );
+
   it('rejects missing files before constructing an API client', async () => {
     const factory = vi.fn(fakeClient);
     await expect(
