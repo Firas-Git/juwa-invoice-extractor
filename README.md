@@ -222,14 +222,4 @@ workers à concurrence bornée, idempotence par empreinte, état persistant, rep
 avec attente exponentielle et revue humaine des cas ambigus. Suivre coûts, latences
 et erreurs. Un jeu annoté permettrait d’évaluer les modèles et seuils avant déploiement.
 
-## Temps passé
 
-À compléter honnêtement par Firas avant l’envoi. Les dates des commits ne mesurent
-pas le temps actif. Préciser si les corrections finales sont incluses.
-
-| Partie                 | Temps       |
-| ---------------------- | ----------- |
-| B1 — Pipeline          | À compléter |
-| B2 — Interface         | À compléter |
-| Tests et documentation | À compléter |
-| Total                  | À compléter |
