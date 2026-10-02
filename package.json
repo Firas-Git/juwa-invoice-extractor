@@ -13,11 +13,11 @@
   "scripts": {
     "web": "npm run build -w @juwa/shared && npm run dev -w @juwa/web",
     "pipeline": "npm run build -w @juwa/shared && npm run build -w @juwa/pipeline && node apps/pipeline/dist/batch/main.js",
-    "ocr": "npm run build -w @juwa/pipeline && node apps/pipeline/dist/ocr/main.js",
+    "ocr": "npm run build -w @juwa/shared && npm run build -w @juwa/pipeline && node apps/pipeline/dist/ocr/main.js",
     "build": "npm run build -w @juwa/shared && npm run build -w @juwa/pipeline && npm run build -w @juwa/web",
     "typecheck": "npm run build -w @juwa/shared && npm run typecheck --workspaces",
     "lint": "eslint . --max-warnings 0",
-    "test": "vitest run",
+    "test": "npm run build -w @juwa/shared && vitest run",
     "dev": "npm run build -w @juwa/shared && npm run build -w @juwa/pipeline && node scripts/dev.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

@@ -35,7 +35,7 @@ function dependencies(): PipelineDependencies {
       sourceFileName: basename(path),
       model: 'test',
       pages: [],
-      combinedMarkdown: 'offline OCR',
+      combinedMarkdown: 'offline OCR Test line',
       processedAt: '2026-01-01T00:00:00Z',
     })),
     extract: vi.fn(async () => invoice()),

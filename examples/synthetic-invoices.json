@@ -1,0 +1,135 @@
+[
+  {
+    "source": {
+      "fileName": "SYNTHETIC_success_not_a_real_invoice.pdf"
+    },
+    "status": "success",
+    "extractedData": {
+      "supplierName": {
+        "value": "FOURNISSEUR FICTIF - DEMONSTRATION SYNTHETIQUE",
+        "evidence": "EXTRAIT SYNTHETIQUE : FOURNISSEUR FICTIF"
+      },
+      "invoiceDate": {
+        "value": "2026-01-01"
+      },
+      "invoiceNumber": {
+        "value": "SYNTHETIC-001"
+      },
+      "currency": {
+        "value": "EUR"
+      },
+      "lines": [
+        {
+          "description": {
+            "value": "Article fictif"
+          },
+          "quantity": {
+            "value": 2
+          },
+          "unitPriceExcludingTax": {
+            "value": 50
+          },
+          "lineTotalExcludingTax": {
+            "value": 100
+          }
+        }
+      ],
+      "totalExcludingTax": {
+        "value": 100
+      },
+      "taxRatePercent": {
+        "value": 20
+      },
+      "taxAmount": {
+        "value": 20
+      },
+      "totalIncludingTax": {
+        "value": 120
+      }
+    },
+    "warnings": [],
+    "processingError": null,
+    "processedAt": "2026-01-01T00:00:00Z"
+  },
+  {
+    "source": {
+      "fileName": "SYNTHETIC_review_not_a_real_invoice.pdf"
+    },
+    "status": "needs_review",
+    "extractedData": {
+      "supplierName": {
+        "value": "FOURNISSEUR FICTIF - DEMONSTRATION SYNTHETIQUE"
+      },
+      "invoiceDate": {
+        "value": "2026-01-01"
+      },
+      "invoiceNumber": {
+        "value": null
+      },
+      "currency": {
+        "value": "EUR"
+      },
+      "lines": [
+        {
+          "description": {
+            "value": "Article fictif"
+          },
+          "quantity": {
+            "value": 2
+          },
+          "unitPriceExcludingTax": {
+            "value": 50
+          },
+          "lineTotalExcludingTax": {
+            "value": 100
+          }
+        }
+      ],
+      "totalExcludingTax": {
+        "value": 100
+      },
+      "taxRatePercent": {
+        "value": 20
+      },
+      "taxAmount": {
+        "value": 20
+      },
+      "totalIncludingTax": {
+        "value": 125
+      }
+    },
+    "warnings": [
+      {
+        "code": "FIELD_UNREADABLE",
+        "severity": "warning",
+        "fieldPath": "invoiceNumber",
+        "message": "Exemple synthetique : numero illisible, verification humaine requise."
+      },
+      {
+        "code": "TOTAL_MISMATCH",
+        "severity": "error",
+        "fieldPath": "totalIncludingTax",
+        "message": "Exemple synthetique : total TTC affiche incoherent.",
+        "expected": 120,
+        "actual": 125
+      }
+    ],
+    "processingError": null,
+    "processedAt": "2026-01-01T00:00:00Z"
+  },
+  {
+    "source": {
+      "fileName": "SYNTHETIC_failure_not_a_real_invoice.pdf"
+    },
+    "status": "failed",
+    "extractedData": null,
+    "warnings": [],
+    "processingError": {
+      "stage": "ocr",
+      "code": "OCR_RATE_LIMITED",
+      "message": "Exemple synthetique : limite de requetes simulee.",
+      "retryable": true
+    },
+    "processedAt": "2026-01-01T00:00:00Z"
+  }
+]

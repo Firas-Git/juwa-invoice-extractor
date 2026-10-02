@@ -13,6 +13,7 @@ export interface OcrDocument {
   pages: Array<{ index: number; markdown: string }>;
   combinedMarkdown: string;
   processedAt: string;
+  nativeText?: string;
 }
 
 // An intentionally small boundary; the adapter below uses actual SDK types.
@@ -171,7 +172,15 @@ export function createOcrService(getClient: () => OcrClient) {
           return invalidResponse();
         return parseOcrResponse(await client.process(url), fileName);
       } finally {
-        await client.remove?.(id);
+        try {
+          await client.remove?.(id);
+        } catch {
+          // Cleanup must not replace successful OCR or its original error.
+          // Never log file IDs, signed URLs, or external exception messages.
+          console.warn(
+            'OCR_REMOTE_CLEANUP_FAILED : suppression distante impossible ; vérifiez le stockage Mistral.',
+          );
+        }
       }
     } catch (error: unknown) {
       throw normalizeOcrError(error);
@@ -179,6 +188,15 @@ export function createOcrService(getClient: () => OcrClient) {
   };
 }
 
-export const ocrPdf = createOcrService(() =>
+const primaryOcrPdf = createOcrService(() =>
   createMistralClient(loadConfig().mistralApiKey),
 );
+
+export async function ocrPdf(filePath: string): Promise<OcrDocument> {
+  const original = await primaryOcrPdf(filePath);
+  const { readNativePdfText } = await import('./render-pdf.js');
+  return {
+    ...original,
+    nativeText: await readNativePdfText(await readPdf(filePath)),
+  };
+}

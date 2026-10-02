@@ -1,13 +1,17 @@
 import type { InvoiceProcessingResult, InvoiceStatus } from '@juwa/shared';
 export type Filter = 'all' | InvoiceStatus;
 export const statusLabels = {
-  success: 'Validée',
+  success: 'Sans alerte automatique',
   needs_review: 'À vérifier',
   failed: 'En échec',
 };
 const categories = [
   { key: 'all', title: 'Total', filter: 'Toutes' },
-  { key: 'success', title: 'Validées', filter: 'Validées' },
+  {
+    key: 'success',
+    title: 'Sans alerte automatique',
+    filter: 'Sans alerte automatique',
+  },
   { key: 'needs_review', title: 'À vérifier', filter: 'À vérifier' },
   { key: 'failed', title: 'En échec', filter: 'En échec' },
 ] as const;

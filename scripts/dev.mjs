@@ -1,6 +1,8 @@
 ﻿import { spawn } from 'node:child_process';
 const children = [
-  spawn(process.execPath, ['--watch', 'apps/pipeline/dist/http/main.js'], {
+  // A build rewrites loaded dist modules. Watch mode would kill active uploads
+  // and OCR requests without an HTTP response; restart explicitly between jobs.
+  spawn(process.execPath, ['apps/pipeline/dist/http/main.js'], {
     stdio: 'inherit',
   }),
   spawn(

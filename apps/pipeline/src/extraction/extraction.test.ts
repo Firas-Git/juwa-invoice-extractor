@@ -71,6 +71,24 @@ describe('structured invoice extraction (offline)', () => {
     );
   });
 
+  it('requests complete designations and preserves reference codes without repairing uncertain text', async () => {
+    expect(EXTRACTION_SYSTEM_PROMPT).toContain(
+      'including product reference codes and technical qualifiers',
+    );
+    expect(EXTRACTION_SYSTEM_PROMPT).toContain(
+      'Do not repair suspicious OCR wording from domain knowledge',
+    );
+    for (const value of ['SYNTH-42 — Test component, 12 V', null]) {
+      const invoice = sample();
+      invoice.lines[0]!.description = { value };
+      const { extract } = fake(completion(invoice));
+      expect(
+        (await extract('SYNTHETIC OCR', 'synthetic.pdf')).lines[0]?.description
+          .value,
+      ).toBe(value);
+    }
+  });
+
   it('rejects whitespace before calling chat', async () => {
     const { extract, complete } = fake(null);
     await expect(extract(' \n\t', 'invoice.pdf')).rejects.toMatchObject({

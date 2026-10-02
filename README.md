@@ -1,315 +1,235 @@
 # JUWA — Extraction et contrôle de factures fournisseurs
 
-Ce projet transforme des factures fournisseurs PDF hétérogènes en données
-structurées validées et propose une interface de revue pour les comptables.
-La validation automatisée hors ligne passe ; la validation complète avec Mistral
-reste à finaliser après résolution de la limite HTTP 429.
+Pipeline TypeScript d’extraction de factures PDF et interface de revue pour un
+comptable non technique. L’IA utilise exclusivement Mistral. Les montants affichés
+ne sont jamais corrigés silencieusement ; les champs détectés comme incertains
+sont représentés par `null` avec un avertissement.
 
-## Principes
+## Installation
 
-- Préférer `null` à une valeur inventée.
-- Conserver les valeurs affichées, même lorsqu’elles sont incohérentes.
-- Rendre l’incertitude visible et expliquer les points à vérifier.
-- Isoler les échecs par facture.
-- Garder les règles comptables déterministes hors du LLM.
+Prérequis : Node.js **>= 22.16.0**, npm, accès au registre npm pour l’installation.
+L’extraction réelle exige une clé Mistral avec accès OCR/Chat et quota disponible.
+Les tests et la démonstration JSON fonctionnent sans clé.
 
-## Architecture
-
-```text
-Dossier de PDF
-→ Mistral OCR
-→ Extraction structurée Mistral
-→ Validation Zod
-→ Contrôles comptables déterministes
-→ results/invoices.json
-→ Interface comptable React
-```
-
-L’OCR lit visuellement le PDF et produit du Markdown. Le modèle de conversation
-mappe ce texte vers les champs attendus. Zod valide la réponse externe ; des
-avertissements signalent les champs illisibles ou manquants. Les règles TypeScript
-contrôlent ensuite les calculs sans corriger les montants. Un résultat par PDF
-est enregistré dans le JSON ou retourné directement à l’interface par l’API.
-
-## Stack technique
-
-TypeScript strict de bout en bout, Node.js, Mistral OCR, Mistral Chat en sortie
-structurée JSON Schema, Zod, React + Vite, Vitest, ESLint et Prettier.
-Le monorepo utilise npm workspaces.
-
-## Structure du projet
-
-| Répertoire        | Rôle                                                       |
-| ----------------- | ---------------------------------------------------------- |
-| `apps/pipeline`   | OCR, extraction, contrôles métier et traitement de dossier |
-| `apps/web`        | Interface de revue en français                             |
-| `packages/shared` | Schémas Zod stricts et types partagés                      |
-| `factures`        | PDF sources, conservés sans modification                   |
-| `results`         | Résultats générés et fichiers locaux, ignorés par Git      |
-
-## Prérequis
-
-- Node.js >= 22.16.0.
-- npm.
-- Une clé Mistral avec accès OCR et Chat, ainsi qu’un quota disponible pour les appels réels.
-
-L’interface et les tests hors ligne ne nécessitent pas de clé.
-
-## Installation — démarrage rapide
-
-Depuis la racine du dépôt, avec les prérequis installés et un accès au registre
-npm, ces étapes permettent une mise en route en moins de cinq minutes.
-Installer les versions verrouillées dans `package-lock.json` :
+Depuis la racine :
 
 ```sh
 npm ci
 ```
 
-Créer la configuration locale, uniquement si `.env` n’existe pas déjà.
+Le setup vise moins de cinq minutes avec les prérequis installés ; le temps dépend
+du réseau et du cache npm. Une installation à cache vide avec les dernières
+dépendances PDF n’a pas été chronométrée. Les commandes construisent les packages
+nécessaires automatiquement. Sous PowerShell, utiliser `npm.cmd` si l’exécution
+de `npm.ps1` est désactivée.
 
-Windows :
+Pour l’extraction réelle, créer `.env` depuis [.env.example](.env.example)
+**uniquement s’il n’existe pas déjà**, puis renseigner la clé localement :
 
-```bat
-copy .env.example .env
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Unix / macOS :
+Sous Unix/macOS : `test -e .env || cp .env.example .env`.
+
+| Variable            | Usage                                                       |
+| ------------------- | ----------------------------------------------------------- |
+| `MISTRAL_API_KEY`   | Obligatoire pour les appels réels, uniquement côté serveur. |
+| `MISTRAL_LLM_MODEL` | Facultative ; défaut : `mistral-small-latest`.              |
+
+OCR utilise `mistral-ocr-latest`. Une variable déjà définie dans le processus
+prend priorité sur `.env`. Ne pas créer de variable `VITE_MISTRAL_API_KEY`.
+`.env`, dépendances, builds et résultats générés sont ignorés par Git.
+
+## Démonstration hors ligne
 
 ```sh
-cp .env.example .env
+npm run web
 ```
 
-Renseigner localement `MISTRAL_API_KEY` dans `.env`. Ne jamais publier sa valeur.
-`MISTRAL_LLM_MODEL` est facultatif et vaut `mistral-small-latest` par défaut.
-Les commandes suivantes compilent les packages nécessaires automatiquement.
+Ouvrir `http://127.0.0.1:5173` et importer
+[examples/synthetic-invoices.json](examples/synthetic-invoices.json).
+Ce fichier est **entièrement synthétique**, pas le résultat d’une extraction des
+PDF fournis. Il montre les trois statuts, un champ nul, des écarts et un échec.
+Aucune clé ni API n’est nécessaire pour cet import.
 
-## Exécuter l’OCR seul
-
-```sh
-npm run ocr -- factures/facture_1_meca_precision.pdf
-```
-
-Cette commande appelle Mistral pour un seul PDF, sans extraction structurée.
-En cas de réussite, elle écrit
-`results/ocr/facture_1_meca_precision.ocr.json`.
-
-## Exécuter le pipeline complet
+## Pipeline réel : une commande
 
 ```sh
 npm run pipeline -- factures
 ```
 
-Sortie attendue : **`results/invoices.json`**.
+Le dossier est traité séquentiellement, sans récursion, dans l’ordre des noms.
+Chaque PDF produit un résultat dans `results/invoices.json`, directement importable
+dans l’interface. **La commande remplace ce fichier** : sauvegarder une ancienne
+sortie avant de relancer. Les quatre PDF de [factures](factures) sont les entrées
+fournies pour le test et restent inchangés.
 
-| Statut         | Signification                                                        |
-| -------------- | -------------------------------------------------------------------- |
-| `success`      | Extraction valide, sans avertissement                                |
-| `needs_review` | Extraction valide, avec au moins un point à vérifier                 |
-| `failed`       | Traitement impossible ; données extraites nulles et erreur conservée |
+| Statut         | Signification                                                    |
+| -------------- | ---------------------------------------------------------------- |
+| `success`      | Données conformes au schéma, complètes, sans alerte automatique. |
+| `needs_review` | Données disponibles, avec au moins un avertissement.             |
+| `failed`       | Données nulles et erreur technique associée au fichier.          |
 
-Un échec individuel ne bloque pas les factures suivantes. Les erreurs API
-réessayables reçoivent jusqu’à trois tentatives par étape. Le programme termine
-avec le code 0 lorsque le lot est enregistré, même avec des factures en échec ;
-une erreur globale de dossier ou d’écriture entraîne un code non nul.
-Un dossier vide produit `[]`.
+« Sans alerte automatique » ne signifie ni approbation humaine ni exactitude
+factuelle garantie. Une facture en échec ne bloque pas les suivantes. Le CLI
+retourne 0 lorsque le lot est écrit, même s’il contient des échecs ; une erreur
+globale de dossier ou d’écriture retourne un code non nul. Un dossier vide donne `[]`.
 
-## Lancer les deux modes
+OCR seul, sans extraction Chat ni contrôles comptables :
+
+```sh
+npm run ocr -- factures/facture_1_meca_precision.pdf
+```
+
+Sortie : `results/ocr/<nom>.ocr.json`, avec Markdown, pages et texte natif local.
+
+## Interface et API locale
 
 ```sh
 npm run dev
 ```
 
-Cette commande compile le backend puis lance l’API locale (127.0.0.1:3001)
-et React/Vite (127.0.0.1:5173). Sous PowerShell, utiliser `npm.cmd` si
-l’exécution de scripts est désactivée. Après une modification TypeScript du
-backend, relancer la commande ; React bénéficie du rechargement Vite.
-`npm run web` reste disponible pour lancer uniquement l’interface.
-Les commandes `pipeline`, `ocr`, `build`, `typecheck`, `lint` et `test` restent disponibles.
+Cette commande construit le backend puis démarre l’API sur `127.0.0.1:3001` et
+l’interface sur `127.0.0.1:5173`. Elle ne lance pas automatiquement le dossier.
+Après une modification TypeScript du backend, relancer ; Vite recharge le frontend.
+Le backend ne s'exécute pas en mode `node --watch` : une compilation pendant une
+requête interrompait le processus et sa connexion HTTP (`ECONNRESET`). Attendre
+la fin des traitements avant de relancer pour prendre en compte les modifications.
+Les ports doivent être libres.
 
-### Traiter des factures PDF
+Deux modes sur une seule page, sans authentification ni base de données :
 
-Sélectionner ce mode, choisir ou déposer un ou plusieurs PDF, retirer si besoin
-les fichiers de la liste, puis cliquer sur **Traiter les factures**.
-Limites : **10 fichiers**, **10 Mio (10 485 760 octets) par fichier**.
-Ces limites bornent la mémoire et le coût d’un lot interactif. Extension `.pdf`,
-MIME `application/pdf` et signature `%PDF-` sont contrôlés côté serveur.
-Les navigateurs qui omettent le MIME sont normalisés avant l’envoi.
-Les états en attente, traitement, terminé et échec sont annoncés dans la liste.
-Chaque résultat apparaît immédiatement dans les cartes, compteurs et filtres existants.
+- **Import JSON** : le fichier reste en mémoire dans le navigateur. Un import
+  invalide montre une erreur sans remplacer les résultats précédents.
+- **Traitement PDF** : choisir des PDF puis cliquer sur « Traiter les factures ».
+  Cette action appelle Mistral côté serveur. Limites : 10 fichiers, 10 Mio chacun.
 
-Ce mode exige une **clé Mistral valide et un quota OCR/Chat disponible**.
-`MISTRAL_API_KEY` reste dans `.env` côté serveur : ne jamais créer de variable
-`VITE_MISTRAL_API_KEY`. Aucun appel réel n’est effectué par les tests.
-La même fonction métier sert au traitement de dossier et à l’API : OCR,
-extraction structurée, Zod, avertissements de champs et contrôles comptables.
-Un échec de traitement produit un résultat `failed` sans bloquer les PDF suivants.
+Les cartes affichent provenance, champs, lignes, extraits OCR et avertissements.
+Les nulls sont indiqués « À vérifier ». Les écarts montrent attendu/affiché.
+Compteurs et filtres incluent les échecs de traitement et de transport par fichier.
+Un nouveau traitement PDF réinitialise le lot ; les compteurs suivent les fichiers
+terminés, pas ceux encore en attente. Les composants gèrent chargement et erreurs.
 
-### Importer des résultats JSON
+`POST /api/invoices/process` accepte des fichiers multipart nommés `files` et
+retourne `{ "results": InvoiceProcessingResult[] }`. Le serveur vérifie taille,
+format et origine avant traitement ; un lot multipart invalide est refusé en entier.
+Vite relaie `/api` ; origines autorisées : localhost/127.0.0.1 sur le port 5173.
+Le service écoute uniquement en local et traite une requête de lot à la fois.
+Le build web statique ne fournit pas l’API PDF : ce mode nécessite le backend.
 
-Ouvrir un résultat déjà produit, par exemple `results/invoices.json`.
-Ce mode conserve la validation `invoiceProcessingResultSchema` et constitue
-un **mode de démonstration hors ligne**, sans clé, quota ni backend.
-Le fichier JSON reste dans le navigateur. Les compteurs et filtres distinguent
-les factures validées, à vérifier et en échec. Déplier une carte pour consulter
-les lignes, avertissements et extraits source. « Validée » indique l’absence
-d’avertissement automatique, pas une approbation comptable humaine.
+## Architecture et choix techniques
 
-### Contrat HTTP et limites du serveur local
+```text
+PDF → Mistral OCR → Mistral Chat (JSON Schema) → validation Zod
+    → champs incertains / conflits de désignation → contrôles comptables
+    → JSON → interface React
+```
 
-`POST /api/invoices/process` accepte `multipart/form-data` avec de 1 à 10 champs
-fichier nommés `files`. Réponse 200 : `{ "results": InvoiceProcessingResult[] }`,
-exactement un résultat validé par PDF accepté, dans l’ordre de l’envoi (même
-avec des noms identiques). L’interface envoie un PDF par requête pour afficher
-les résultats progressivement. Un lot multipart invalide est refusé en entier
-avant tout appel Mistral.
+| Emplacement                    | Responsabilité                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| `apps/pipeline/src/ocr`        | OCR, erreurs sûres, lecture locale du texte PDF ; rendu pour les tests de sources. |
+| `apps/pipeline/src/extraction` | Prompt, sortie structurée et validation de réponse.                                |
+| `apps/pipeline/src/batch`      | Dossier, reprises, isolation, avertissements et écriture JSON.                     |
+| `apps/pipeline/src/validation` | Calculs comptables déterministes.                                                  |
+| `apps/pipeline/src/http`       | Adaptateur HTTP local réutilisant le traitement d’une facture.                     |
+| `apps/web/src`                 | Import/traitement, compteurs, filtres, cartes et formats français.                 |
+| `packages/shared/src`          | Contrats Zod stricts, types dérivés et contrat HTTP.                               |
+| `scripts/dev.mjs`              | Démarrage et arrêt des deux serveurs locaux.                                       |
 
-Les erreurs HTTP ont la forme `{ "error": { "code": string, "message": string } }` :
-400 (multipart/nombre), 403 (origine/hôte), 404 (route), 405 (méthode),
-413 (taille), 415 (format), 429 (serveur occupé), 500 (erreur interne).
-Un HTTP 429 Mistral est repris par la politique métier existante puis devient
-un résultat `failed` si les tentatives sont épuisées. Aucune erreur externe brute,
-clé, URL signée ou trace technique n’est renvoyée.
+TypeScript strict de bout en bout évite les divergences de contrat. Zod contrôle
+les données externes à l’exécution, à l’écriture et à l’import. Les dépendances
+injectées permettent de tester sans API. React conserve le périmètre d’une page
+sans persistance. Le texte OCR et le nom de fichier sont des données non fiables,
+séparées des instructions du modèle ; cette séparation n’élimine pas tout risque
+d’injection ou d’erreur factuelle.
 
-Les fichiers locaux temporaires sont supprimés après succès ou échec.
-Le fichier téléversé chez Mistral est également supprimé dans un bloc `finally`
-après l’OCR. Une indisponibilité de l’API de suppression peut empêcher ce
-nettoyage distant et produit un échec de traitement ; aucun appel réel n’a été
-effectué pour vérifier le service. Un arrêt brutal du processus peut laisser
-un temporaire local dans le dossier temporaire système.
-Le corps multipart est borné à 101 Mio, reçu en mémoire ; un seul traitement
-HTTP est autorisé à la fois. Vite relaie `/api` vers le serveur lié uniquement
-à la boucle locale. Les origines autorisées sont précisément
-`http://127.0.0.1:5173` et `http://localhost:5173` ; aucun CORS permissif.
-Ce serveur est destiné au développement local, sans authentification ni file
-persistante. Le build statique seul ne fournit pas l’API PDF. Un déploiement
-nécessiterait un proxy de même origine et une politique d’accès adaptée.
+Chaque champ a une `value` typée ou null et une `evidence` optionnelle issue de
+l’OCR. Le résultat contient `source.fileName`, `processedAt`, `warnings` et, en cas
+d’échec, `processingError`. Le schéma refuse `success` si les données sont
+incomplètes ou accompagnées d’avertissements.
 
-## Vérifications qualité
+Contrôles métier : quantité × prix vs total de ligne, somme des lignes vs HT,
+HT × taux vs taxe, HT + taxe vs TTC. Les comparaisons utilisent des centimes arrondis
+avec tolérance d’un centime. Un calcul nécessitant une valeur nulle est ignoré.
+Les montants du document sont conservés même si les calculs ne concordent pas.
+
+## Incertitude et limite Hydrofluid
+
+Une désignation non étayée par le Markdown devient null avec `FIELD_UNREADABLE`.
+La comparaison normalise espaces, Unicode NFC et gras Markdown ; un extrait
+justificatif est optionnel et n’est pas une preuve indépendante du PDF.
+
+Après OCR, PDF.js lit localement la couche texte. Pour une désignation commençant
+par une référence alphanumérique contenant un chiffre, le contrôle cherche une
+unique ligne native de même référence. Il compare les mots ASCII alphabétiques
+d’au moins quatre lettres, sans distinguer la casse. Un conflit entraîne null et
+un avertissement, jamais une valeur de remplacement. Les références absentes ou
+ambiguës n’entraînent pas une revue systématique.
+
+Les quatre PDF ont été traités par Mistral lors des vérifications précédentes.
+Botanica conserve deux écarts comptables signalés. Hydrofluid possède une image
+lisible et une couche texte corrompue superposée ; une désignation a été mal lue
+par OCR. Le rejeu des réponses réelles sauvegardées avec le contrôle natif a rendu
+**cette seule désignation null avec avertissement**, sans changer les autres valeurs.
+Ce rejeu était hors ligne : il ne constitue pas une nouvelle extraction complète.
+Une seconde lecture Mistral du rendu avait répété la faute ; elle n’est pas dans
+le chemin normal. Le contrôle local n’ajoute donc aucun appel IA.
+
+Ce mécanisme ne détecte pas toutes les erreurs OCR. Lignes natives tronquées ou
+repliées et reformatage peuvent provoquer des faux positifs ; mots courts/non ASCII,
+références manquantes, scans sans texte ou erreurs communes aux sources peuvent être
+manqués. Une concordance ne garantit pas la justesse. La lecture native impossible
+produit un échec isolé. Les résultats réels restent locaux et ne sont pas livrés ;
+aucun résultat synthétique ne prouve la fidélité d’une extraction réelle.
+
+## Erreurs, sécurité et autres limites
+
+- Erreurs réessayables : trois tentatives maximum par étape, attentes de 500 puis
+  1000 ms ; retries SDK désactivés. Une reprise OCR répète le téléversement.
+- Les messages publics n’incluent ni clé, URL signée ni corps d’erreur externe.
+  Le fichier Mistral est supprimé dans `finally`. Un échec de suppression émet
+  `OCR_REMOTE_CLEANUP_FAILED` sans remplacer le résultat ou l’erreur initiale ;
+  vérifier le stockage Mistral si cela survient. Les temporaires HTTP sont nettoyés,
+  sauf possibilité de résidu après arrêt brutal.
+- Traitement séquentiel, pas de reprise persistante ni d’écriture atomique des
+  résultats. Pas de découpage des documents longs, de pagination UI ni d’annulation.
+- Pas d’avoirs/montants négatifs ni de multi-TVA. Les calculs reposent sur les
+  nombres flottants JavaScript et des arrondis ; aucune exactitude générale revendiquée.
+- Ni aperçu PDF ni édition/validation comptable enregistrée. Le serveur local
+  sans authentification n’est pas destiné à être exposé en production.
+
+## Vérifications hors ligne
 
 ```sh
+npm test
 npm run typecheck
 npm run lint
-npm test
+npm run format:check
 npm run build
 ```
 
-Les tests couvrent les contrats de données, les arrondis et incohérences
-comptables, les services OCR et extraction avec clients simulés, l’isolation
-des échecs, les reprises, l’écriture JSON et les interactions de revue React.
-Ils n’appellent pas Mistral.
-
-## Modèle de données
-
-Chaque champ extrait contient une `value` typée ou `null`, ainsi qu’une
-`evidence` facultative : un court extrait OCR justificatif. Les avertissements
-sont séparés des valeurs et précisent le champ concerné, la gravité et, si utile,
-les valeurs attendue et affichée.
-
-Chaque résultat conserve `source.fileName`, `processedAt` et son statut.
-Une erreur technique figure dans `processingError`, avec étape, code, message
-sûr et caractère réessayable ; elle n’est pas une valeur de facture.
-Les objets sont stricts et les réponses sont validées à l’exécution.
-
-## Contrôles comptables
-
-- Quantité × prix unitaire HT comparé au total de ligne affiché.
-- Somme des totaux de ligne affichés comparée au total HT.
-- Total HT × taux de TVA / 100 comparé au montant de TVA.
-- Total HT + TVA comparé au total TTC.
-
-Les montants sont convertis en centimes entiers avec `Math.round(montant * 100)`.
-Les produits sont arrondis au centime après multiplication, en conservant les
-quantités décimales. Les comparaisons tolèrent un écart d’un centime.
-Un contrôle est ignoré si une donnée nécessaire est nulle ; aucun sous-total
-n’est calculé à partir de lignes incomplètes.
-
-**Exemple Studio Botanica :** la ligne affiche 4 × 95 = 285, alors que le montant
-attendu est 380. La somme des lignes affichées vaut 925, contre un total HT affiché
-de 1040. Les valeurs 285 et 1040 sont conservées et deux avertissements sont
-générés. La TVA reste contrôlée à partir du total HT affiché.
-
-## Gestion des erreurs et sécurité
-
-Les secrets restent dans `.env`, ignoré par Git ; aucun secret n’est commité.
-Les résultats générés sont également ignorés. Les messages techniques sont sûrs,
-sans clé, URL signée, contenu OCR ni trace d’exécution.
-
-Les reprises sont limitées à trois tentatives, avec attentes de 500 puis 1000 ms,
-sans attente après le dernier échec. Les erreurs non réessayables ne sont pas
-relancées. L’isolation par fichier protège la suite du lot.
-
-Les frontières de confiance sont validées : réponse structurée du modèle,
-résultats avant écriture et JSON importé dans le navigateur. Le texte OCR et le
-nom de fichier sont traités comme des données non fiables, séparées des
-instructions système. Cette séparation ne garantit pas, à elle seule,
-l’absence d’injection d’instructions ou d’erreur factuelle.
-
-## Limites connues
-
-- Traitement séquentiel et non récursif.
-- Ni base de données ni persistance dans l’interface web.
-- Aucun aperçu PDF ni workflow de correction manuelle.
-- Une reprise OCR répète actuellement le téléversement.
-- Remplacement du fichier de sortie non atomique ; aucun point de reprise.
-- Documents longs non découpés en segments.
-- Qualité factuelle à évaluer sur un jeu de factures annotées : conformité au
-  schéma ne signifie pas exactitude des valeurs.
-- Compatibilité Mistral en conditions réelles à revalider dès qu’un quota
-  fonctionnel ou la clé de projet proposée par JUWA est disponible.
+Les tests couvrent schémas, montants/arrondis, réponses invalides, reprises, nettoyage,
+isolation par fichier, conflits de couche texte, transport HTTP et interface.
+Les données sont synthétiques ; les clients Mistral sont simulés. Un test utilise
+le vrai SDK avec HTTP intercepté. Aucun test n’appelle Mistral.
+Les tests de rendu PDF restent utiles même si le rendu n’est pas exécuté en production.
 
 ## Passer de 4 à 4 000 factures par mois
 
-Stocker les PDF dans un stockage objet et déposer les travaux dans une file.
-Des workers à concurrence bornée traiteraient les étapes, avec idempotence fondée
-sur l’empreinte du fichier et stockage persistant des travaux et résultats.
-
-Prévoir des reprises avec attente exponentielle, une file des travaux en échec
-définitif et une file de revue humaine. Observer latence, coût et taux d’échec
-par étape. Un jeu d’évaluation annoté permettrait de mesurer l’exactitude par
-champ, la complétude des lignes et le taux de factures nécessitant une revue,
-avant de choisir modèles et seuils opérationnels.
-
-## Choix techniques
-
-- **TypeScript de bout en bout** : mêmes conventions et types entre traitement
-  et interface.
-- **Contrat Zod partagé** : validation à l’exécution et types dérivés d’une même
-  définition.
-- **OCR et extraction séparés** : responsabilités distinctes, testables avec
-  des clients simulés.
-- **Contrôles métier déterministes** : calculs explicables, reproductibles,
-  indépendants des réponses du modèle.
-- **Import JSON** : interface volontairement simple, sans serveur applicatif
-  supplémentaire ni stockage de documents côté web.
-
-Ces choix limitent l’infrastructure et ne
-fournissent pas de suivi persistant. Séparer OCR et extraction facilite le
-diagnostic, au prix de deux étapes API. Le contrat partagé réduit les divergences
-de format sans garantir l’exactitude factuelle des données extraites.
+Déposer les travaux dans une file et les PDF dans un stockage objet. Ajouter des
+workers à concurrence bornée, idempotence par empreinte, état persistant, reprises
+avec attente exponentielle et revue humaine des cas ambigus. Suivre coûts, latences
+et erreurs. Un jeu annoté permettrait d’évaluer les modèles et seuils avant déploiement.
 
 ## Temps passé
 
-À renseigner manuellement par Firas.
+À compléter honnêtement par Firas avant l’envoi. Les dates des commits ne mesurent
+pas le temps actif. Préciser si les corrections finales sont incluses.
 
-| Poste                  | Temps                     |
-| ---------------------- | ------------------------- |
-| B1 — Pipeline          | À compléter avant l’envoi |
-| B2 — Interface         | À compléter avant l’envoi |
-| Tests et documentation | À compléter avant l’envoi |
-| Total                  | À compléter avant l’envoi |
-
-## Statut des appels réels
-
-La validation automatisée hors ligne et les tests unitaires passent.
-La première tentative réelle d’OCR a renvoyé **HTTP 429**, signalant la limite
-actuelle de l’espace de travail Mistral. L’erreur a été normalisée en
-`OCR_RATE_LIMITED` et la commande s’est arrêtée avec un code non nul, comme prévu.
-Le diagnostic de quota précis n’a pas été confirmé indépendamment ; ce premier
-journal ne permettait pas non plus d’identifier l’opération API en échec.
-
-**Aucun succès du pipeline complet avec l’API réelle n’est revendiqué.**
-Aucun résultat réel d’OCR ou d’extraction n’a été généré à la suite de cet échec.
-Les quatre PDF n’ont pas été traités avec succès.
-Un quota fonctionnel ou la clé proposée par JUWA reste nécessaire pour la
-validation finale de bout en bout. Les démonstrations synthétiques de l’interface
-ne constituent pas une preuve de réussite de l’extraction réelle.
+| Partie                 | Temps       |
+| ---------------------- | ----------- |
+| B1 — Pipeline          | À compléter |
+| B2 — Interface         | À compléter |
+| Tests et documentation | À compléter |
+| Total                  | À compléter |

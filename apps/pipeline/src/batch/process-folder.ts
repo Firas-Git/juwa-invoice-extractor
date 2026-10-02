@@ -14,6 +14,7 @@ import {
 } from '../extraction/index.js';
 import { validateAccountingConsistency } from '../validation/accounting-validation.js';
 import { buildFieldWarnings } from './field-warnings.js';
+import { reviewDescriptions } from './description-review.js';
 import { BatchError, mapProcessingError } from './processing-error.js';
 import { withRetry, delay, type Delay } from './retry.js';
 
@@ -110,9 +111,15 @@ export async function processInvoicePdf(
         'Les données extraites ne respectent pas le schéma de facture.',
         false,
       );
+    const reviewed = reviewDescriptions(
+      validated.data,
+      ocr.combinedMarkdown,
+      ocr.nativeText,
+    );
     const warnings = [
-      ...buildFieldWarnings(validated.data),
-      ...deps.validateAccounting(validated.data),
+      ...reviewed.warnings,
+      ...buildFieldWarnings(reviewed.invoice),
+      ...deps.validateAccounting(reviewed.invoice),
     ];
     const unique = warnings.filter(
       (warning, i) =>
@@ -127,7 +134,7 @@ export async function processInvoicePdf(
     result = invoiceProcessingResultSchema.parse({
       source: { fileName },
       status: unique.length ? 'needs_review' : 'success',
-      extractedData: validated.data,
+      extractedData: reviewed.invoice,
       warnings: unique,
       processingError: null,
       processedAt: deps.now().toISOString(),

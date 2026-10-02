@@ -48,6 +48,10 @@ export function PdfUploader({
     onBusy(true);
     setError('');
     const results: InvoiceProcessingResult[] = [];
+    onResults([]);
+    setEntries((previous) =>
+      previous.map((entry) => ({ ...entry, state: 'En attente' })),
+    );
     const update = (index: number, state: string) =>
       setEntries((previous) =>
         previous.map((entry, i) => (i === index ? { ...entry, state } : entry)),
@@ -91,16 +95,30 @@ export function PdfUploader({
         } catch (failure) {
           update(index, 'Échec');
           // Never render an external response body or technical exception.
-          setError(
+          const message =
             failure instanceof Error &&
-              [
-                'Service occupé ou quota atteint. Réessayez plus tard.',
-                'Envoi impossible. Vérifiez le PDF et la disponibilité du serveur.',
-                'Réponse du serveur invalide.',
-              ].includes(failure.message)
+            [
+              'Service occupé ou quota atteint. Réessayez plus tard.',
+              'Envoi impossible. Vérifiez le PDF et la disponibilité du serveur.',
+              'Réponse du serveur invalide.',
+            ].includes(failure.message)
               ? failure.message
-              : 'Connexion impossible. Réessayez plus tard.',
-          );
+              : 'Connexion impossible. Réessayez plus tard.';
+          setError(`${entry.file.name} : ${message}`);
+          results.push({
+            source: { fileName: entry.file.name },
+            status: 'failed',
+            extractedData: null,
+            warnings: [],
+            processedAt: new Date().toISOString(),
+            processingError: {
+              stage: 'unknown',
+              code: 'PDF_TRANSPORT_ERROR',
+              message,
+              retryable: true,
+            },
+          });
+          onResults([...results]);
         }
       }
     } finally {

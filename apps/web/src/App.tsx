@@ -114,7 +114,8 @@ export function App() {
       )}
       <footer>
         Les montants affichés reprennent les données du document. Aucun montant
-        n’est corrigé automatiquement.
+        n’est corrigé automatiquement. « Sans alerte automatique » ne constitue
+        pas une approbation comptable humaine.
       </footer>
     </main>
   );

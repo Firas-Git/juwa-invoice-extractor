@@ -84,6 +84,31 @@ describe('OCR stage without network calls', () => {
     },
   );
 
+  it.each([false, true])(
+    'preserves the primary outcome when cleanup fails (OCR failure: %s)',
+    async (failure) => {
+      const client = fakeClient();
+      const primary = normalizeOcrError({ statusCode: 429 }, 'ocr_processing');
+      const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      client.remove = vi.fn(async () => {
+        throw new Error('SECRET_REMOTE_DETAILS');
+      });
+      if (failure)
+        client.process = vi.fn(async () => {
+          throw primary;
+        });
+      const action = createOcrService(() => client)(pdf);
+      if (failure) await expect(action).rejects.toBe(primary);
+      else expect((await action).pages).toHaveLength(2);
+      expect(client.upload).toHaveBeenCalledTimes(1);
+      expect(client.process).toHaveBeenCalledTimes(1);
+      expect(client.remove).toHaveBeenCalledExactlyOnceWith('uploaded-id');
+      expect(log).toHaveBeenCalledExactlyOnceWith(
+        'OCR_REMOTE_CLEANUP_FAILED : suppression distante impossible ; vérifiez le stockage Mistral.',
+      );
+    },
+  );
+
   it('rejects missing files before constructing an API client', async () => {
     const factory = vi.fn(fakeClient);
     await expect(

@@ -94,6 +94,31 @@ async function loaded(value: unknown = results()) {
   upload(JSON.stringify(value));
   await screen.findByText(/Fichier chargé/);
 }
+it('imports and displays a null description with an explicit warning', async () => {
+  render(<App />);
+  const result: InvoiceProcessingResult = {
+    ...results()[0]!,
+    status: 'needs_review',
+    extractedData: data(),
+    processingError: null,
+    warnings: [
+      {
+        code: 'FIELD_UNREADABLE',
+        severity: 'warning',
+        fieldPath: 'lines.0.description',
+        message: 'Comparez la désignation OCR à la page originale.',
+      },
+    ],
+  };
+  result.extractedData.lines[0]!.description = { value: null };
+  await loaded([result]);
+  expandFirst();
+  expect(
+    screen.getByText('Comparez la désignation OCR à la page originale.'),
+  ).toBeDefined();
+  expect(screen.getByLabelText('À vérifier : 1')).toBeDefined();
+  expect(screen.getByLabelText('Sans alerte automatique : 0')).toBeDefined();
+});
 function expandFirst() {
   const summary = document.querySelector('summary');
   if (!summary) throw new Error('Missing summary');
@@ -117,7 +142,7 @@ describe('accountant review', () => {
     const summary = within(screen.getByLabelText('Résumé des factures'));
     for (const label of [
       'Total : 3',
-      'Validées : 1',
+      'Sans alerte automatique : 1',
       'À vérifier : 1',
       'En échec : 1',
     ])
@@ -137,6 +162,31 @@ describe('accountant review', () => {
       'format attendu',
     );
   });
+  it.each(['warning', 'null', 'empty lines'])(
+    'rejects inconsistent success on import: %s',
+    async (kind) => {
+      render(<App />);
+      const input = results()[0]!;
+      if (input.status !== 'success')
+        throw new Error('Expected success fixture');
+      if (kind === 'warning')
+        input.warnings = [
+          {
+            code: 'FIELD_MISSING',
+            severity: 'warning',
+            message: 'Missing field',
+          },
+        ];
+      if (kind === 'null') input.extractedData.supplierName.value = null;
+      if (kind === 'empty lines') input.extractedData.lines = [];
+      upload(JSON.stringify([input]));
+      expect((await screen.findByRole('alert')).textContent).toContain(
+        'format attendu',
+      );
+      expect(screen.queryByLabelText('Résumé des factures')).toBeNull();
+    },
+  );
+
   it('filters by status', async () => {
     render(<App />);
     await loaded();

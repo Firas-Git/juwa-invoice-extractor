@@ -29,7 +29,7 @@ export const extractedDateFieldSchema = z.strictObject({
 });
 export type ExtractedDateField = z.infer<typeof extractedDateFieldSchema>;
 
-// EUR is expected by the assignment, but must be supported by the source.
+// EUR appears in the supplied invoices, but must be supported by the source.
 // Validate code shape without substituting a currency when it is unreadable.
 export const extractedCurrencyFieldSchema = z.strictObject({
   value: z
@@ -125,29 +125,51 @@ const resultShape = {
   processedAt: z.iso.datetime({ offset: true }),
 };
 
-// A result retains its source even when extraction fails. The future pipeline
+// A result retains its source even when extraction fails. The pipeline
 // must emit one result per input PDF; a single-result schema cannot enforce that.
-export const invoiceProcessingResultSchema = z.discriminatedUnion('status', [
-  z.strictObject({
-    ...resultShape,
-    status: z.literal(invoiceStatusSchema.enum.success),
-    extractedData: extractedInvoiceSchema,
-    processingError: z.null(),
-  }),
-  z.strictObject({
-    ...resultShape,
-    status: z.literal(invoiceStatusSchema.enum.needs_review),
-    extractedData: extractedInvoiceSchema,
-    warnings: z.array(warningSchema).min(1),
-    processingError: z.null(),
-  }),
-  z.strictObject({
-    ...resultShape,
-    status: z.literal(invoiceStatusSchema.enum.failed),
-    extractedData: z.null(),
-    processingError: processingErrorSchema,
-  }),
-]);
+export const invoiceProcessingResultSchema = z
+  .discriminatedUnion('status', [
+    z.strictObject({
+      ...resultShape,
+      status: z.literal(invoiceStatusSchema.enum.success),
+      warnings: z.array(warningSchema).length(0),
+      extractedData: extractedInvoiceSchema,
+      processingError: z.null(),
+    }),
+    z.strictObject({
+      ...resultShape,
+      status: z.literal(invoiceStatusSchema.enum.needs_review),
+      extractedData: extractedInvoiceSchema,
+      warnings: z.array(warningSchema).min(1),
+      processingError: z.null(),
+    }),
+    z.strictObject({
+      ...resultShape,
+      status: z.literal(invoiceStatusSchema.enum.failed),
+      extractedData: z.null(),
+      processingError: processingErrorSchema,
+    }),
+  ])
+  .superRefine((result, ctx) => {
+    if (result.status !== 'success') return;
+    const invoice = result.extractedData;
+    const missing = Object.entries(invoice).some(
+      ([key, field]) =>
+        key !== 'lines' && 'value' in field && field.value === null,
+    );
+    const incompleteLines =
+      invoice.lines.length === 0 ||
+      invoice.lines.some((line) =>
+        Object.values(line).some((field) => field.value === null),
+      );
+    if (missing || incompleteLines) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['status'],
+        message: 'Incomplete invoices require review.',
+      });
+    }
+  });
 export type InvoiceProcessingResult = z.infer<
   typeof invoiceProcessingResultSchema
 >;

@@ -22,7 +22,7 @@ function invoice(): ExtractedInvoice {
     currency: { value: 'EUR' },
     lines: [
       {
-        description: { value: 'Test line' },
+        description: { value: 'Test line', evidence: 'Test line' },
         quantity: { value: 1 },
         unitPriceExcludingTax: { value: 100 },
         lineTotalExcludingTax: { value: 100 },
@@ -40,7 +40,7 @@ function dependencies(): PipelineDependencies {
       sourceFileName: basename(path),
       model: 'test',
       pages: [],
-      combinedMarkdown: 'offline OCR',
+      combinedMarkdown: 'offline OCR Test line',
       processedAt: '2026-01-01T00:00:00Z',
     })),
     extract: vi.fn(async () => invoice()),
@@ -80,7 +80,7 @@ describe('folder pipeline offline', () => {
       result.every((item) => item.processedAt === '2026-01-01T00:00:00.000Z'),
     ).toBe(true);
     expect(deps.extract).toHaveBeenCalledTimes(2);
-    expect(deps.extract).toHaveBeenCalledWith('offline OCR', 'a.PDF');
+    expect(deps.extract).toHaveBeenCalledWith('offline OCR Test line', 'a.PDF');
     const text = await readFile(output, 'utf8');
     expect(text).toContain('\n  {');
     expect(

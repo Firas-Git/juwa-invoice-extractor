@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
   extractedCurrencyFieldSchema,
   extractedDateFieldSchema,
@@ -47,7 +48,24 @@ const error: ProcessingError = {
 const success: InvoiceProcessingResult = {
   source: { fileName: 'validation.pdf' },
   status: 'success',
-  extractedData: emptyInvoice,
+  extractedData: {
+    supplierName: { value: 'Synthetic supplier' },
+    invoiceDate: { value: '2026-01-01' },
+    invoiceNumber: { value: 'TEST-1' },
+    currency: { value: 'EUR' },
+    lines: [
+      {
+        description: { value: 'Test' },
+        quantity: { value: 1 },
+        unitPriceExcludingTax: { value: 0 },
+        lineTotalExcludingTax: { value: 0 },
+      },
+    ],
+    totalExcludingTax: { value: 0 },
+    taxRatePercent: { value: 0 },
+    taxAmount: { value: 0 },
+    totalIncludingTax: { value: 0 },
+  },
   warnings: [],
   processingError: null,
   processedAt: '2026-09-26T12:00:00Z',
@@ -60,8 +78,46 @@ const line = {
 };
 
 describe('invoice processing result', () => {
-  it('accepts success and preserves null values without inventing EUR', () => {
+  it('validates the shipped synthetic offline fixture', () => {
+    const data: unknown = JSON.parse(
+      readFileSync(
+        new URL('../../../examples/synthetic-invoices.json', import.meta.url),
+        'utf8',
+      ),
+    );
+    expect(
+      invoiceProcessingResultSchema
+        .array()
+        .parse(data)
+        .map((result) => result.status),
+    ).toEqual(['success', 'needs_review', 'failed']);
+  });
+  it('accepts complete success without warnings', () => {
     expect(invoiceProcessingResultSchema.parse(success)).toEqual(success);
+  });
+
+  it('rejects success with warnings, missing fields or missing lines', () => {
+    for (const override of [
+      { warnings: [warning] },
+      { extractedData: emptyInvoice },
+      {
+        extractedData: { ...success.extractedData, currency: { value: null } },
+      },
+      { extractedData: { ...success.extractedData, lines: [] } },
+      { extractedData: { ...success.extractedData, lines: [line] } },
+    ])
+      expect(
+        invoiceProcessingResultSchema.safeParse({ ...success, ...override })
+          .success,
+      ).toBe(false);
+    expect(
+      invoiceProcessingResultSchema.safeParse({
+        ...success,
+        status: 'needs_review',
+        extractedData: emptyInvoice,
+        warnings: [warning],
+      }).success,
+    ).toBe(true);
   });
 
   it('accepts a processed invoice requiring review', () => {

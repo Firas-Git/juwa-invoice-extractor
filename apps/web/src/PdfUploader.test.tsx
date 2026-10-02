@@ -156,6 +156,9 @@ it('handles HTTP 429 without leaking server details and continues', async () => 
   select(['echec.pdf', 'validee.pdf']);
   fireEvent.click(screen.getByRole('button', { name: 'Traiter les factures' }));
   await screen.findByText('PDF source : validee.pdf');
+  expect(screen.getByText('PDF source : echec.pdf')).toBeTruthy();
+  expect(screen.getByLabelText('Total : 2')).toBeTruthy();
+  expect(screen.getByLabelText('En échec : 1')).toBeTruthy();
   expect(screen.getByRole('alert').textContent).toContain('quota');
   expect(document.body.textContent).not.toContain('SECRET');
 });
@@ -180,4 +183,21 @@ it('announces processing before completion and validates the response', async ()
     expect(screen.getByRole('alert').textContent).toContain('invalide'),
   );
   expect(screen.getByText(/a.pdf · Échec/)).toBeTruthy();
+  expect(screen.getByText('PDF source : a.pdf')).toBeTruthy();
+  expect(screen.getByLabelText('En échec : 1')).toBeTruthy();
+});
+
+it('records network failures for every file without exposing exceptions', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockRejectedValue(new Error('SECRET_NETWORK_DETAILS')),
+  );
+  open();
+  select(['first.pdf', 'second.pdf']);
+  fireEvent.click(screen.getByRole('button', { name: 'Traiter les factures' }));
+  await screen.findByText('PDF source : second.pdf');
+  expect(screen.getByText('PDF source : first.pdf')).toBeTruthy();
+  expect(screen.getByLabelText('Total : 2')).toBeTruthy();
+  expect(screen.getByLabelText('En échec : 2')).toBeTruthy();
+  expect(document.body.textContent).not.toContain('SECRET_NETWORK_DETAILS');
 });
